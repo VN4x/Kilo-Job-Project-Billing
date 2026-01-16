@@ -1,0 +1,45 @@
+{
+  "name": "kilo-code-billing-infrastructure",
+  "version": "1.0.0",
+  "description": "Kilo Code billing infrastructure with Stripe integration and PostHog tracking",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "nodemon src/index.js",
+    "test": "jest",
+    "test:watch": "jest --watchAll",
+    "test:coverage": "jest --coverage",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "prisma db seed",
+    "prisma:generate": "prisma generate",
+    "build": "npm run prisma:generate && npm run test",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down"
+  },
+  "keywords": ["billing", "stripe", "posthog", "usage-tracking"],
+  "author": "Kilo Code",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "helmet": "^7.1.0",
+    "morgan": "^1.10.0",
+    "stripe": "^14.16.0",
+    "posthog-node": "^3.5.0",
+    "winston": "^3.11.0",
+    "prisma": "^5.8.0",
+    "@prisma/client": "^5.8.0",
+    "dotenv": "^16.3.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2",
+    "jest": "^29.7.0",
+    "supertest": "^6.3.4"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.js"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}

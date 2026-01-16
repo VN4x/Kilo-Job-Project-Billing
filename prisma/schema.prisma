@@ -1,0 +1,144 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String          @id @default(cuid())
+  email         String          @unique
+  name          String
+  stripeCustomerId String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  subscriptions   Subscription[]
+  usageEvents     UsageEvent[]
+  invoices        Invoice[]
+  auditLogs       AuditLog[]
+  trialExtensions TrialExtension[]
+
+  @@map("users")
+}
+
+model Subscription {
+  id                  String        @id @default(cuid())
+  userId              String
+  stripeSubscriptionId String?
+  planId              String
+  status              String        @default("active")
+  currentPeriodStart  DateTime
+  currentPeriodEnd    DateTime
+  trialStart          DateTime?
+  trialEnd            DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  user                User          @relation(fields: [userId], references: [id])
+  invoices            Invoice[]
+  usageEvents         UsageEvent[]
+
+  @@map("subscriptions")
+}
+
+model UsageEvent {
+  id              String        @id @default(cuid())
+  userId          String
+  subscriptionId  String?
+  modelId         String?
+  featureType     String?
+  usageAmount     Float
+  usageUnit       String        @default("units")
+  eventDate       DateTime      @default(now())
+  metadata        Json?
+
+  user            User          @relation(fields: [userId], references: [id])
+  subscription    Subscription? @relation(fields: [subscriptionId], references: [id])
+  auditLog        AuditLog?
+
+  @@map("usage_events")
+}
+
+model Invoice {
+  id                  String        @id @default(cuid())
+  userId              String
+  subscriptionId      String
+  stripeInvoiceId     String?
+  amountDue           Float
+  amountPaid          Float         @default(0)
+  status              String        @default("pending")
+  invoiceDate         DateTime      @default(now())
+  dueDate             DateTime
+  paidDate            DateTime?
+
+  user                User          @relation(fields: [userId], references: [id])
+  subscription        Subscription  @relation(fields: [subscriptionId], references: [id])
+
+  @@map("invoices")
+}
+
+model Promotion {
+  id                  String        @id @default(cuid())
+  code                String        @unique
+  description         String?
+  discountType        String        @default("percentage") // "percentage" or "fixed"
+  discountValue       Float
+  validFrom           DateTime
+  validUntil          DateTime
+  maxUses             Int?
+  currentUses         Int           @default(0)
+  isActive            Boolean       @default(true)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  @@map("promotions")
+}
+
+model TrialExtension {
+  id                  String        @id @default(cuid())
+  userId              String
+  subscriptionId      String
+  extensionDays       Int
+  reason              String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  user                User          @relation(fields: [userId], references: [id])
+  subscription        Subscription  @relation(fields: [subscriptionId], references: [id])
+
+  @@map("trial_extensions")
+}
+
+model AuditLog {
+  id                  String        @id @default(cuid())
+  userId              String?
+  action              String
+  resourceType        String
+  resourceId          String?
+  details             Json?
+  ipAddress           String?
+  userAgent           String?
+  createdAt           DateTime      @default(now())
+
+  user                User?         @relation(fields: [userId], references: [id])
+  usageEvent          UsageEvent?
+
+  @@map("audit_logs")
+}
+
+model WebhookEvent {
+  id                  String        @id @default(cuid())
+  stripeEventId       String        @unique
+  eventType           String
+  payload             Json
+  processed           Boolean       @default(false)
+  processAttempts     Int           @default(0)
+  lastProcessedAt     DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  @@map("webhook_events")
+}

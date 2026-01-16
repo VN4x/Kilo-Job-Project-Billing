@@ -1,0 +1,66 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    container_name: kilo-billing-app
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - DATABASE_URL=postgresql://postgres:password@db:5432/kilo-billing
+      - STRIPE_SECRET_KEY=sk_test_your_stripe_secret_key
+      - STRIPE_PUBLISHABLE_KEY=pk_test_your_stripe_publishable_key
+      - STRIPE_WEBHOOK_SECRET=whsec_your_webhook_secret
+      - POSTHOG_API_KEY=phc_your_posthog_api_key
+      - POSTHOG_HOST=https://app.posthog.com
+      - JWT_SECRET=your_jwt_secret_key
+      - LOG_LEVEL=info
+      - ALLOWED_ORIGINS=http://localhost:3000,http://localhost:3001
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      - db
+    restart: unless-stopped
+    networks:
+      - kilo-billing-network
+
+  db:
+    image: postgres:15-alpine
+    container_name: kilo-billing-db
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=kilo-billing
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - kilo-billing-network
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: kilo-billing-pgadmin
+    ports:
+      - "5050:80"
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=admin@example.com
+      - PGADMIN_DEFAULT_PASSWORD=admin123
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    depends_on:
+      - db
+    restart: unless-stopped
+    networks:
+      - kilo-billing-network
+
+volumes:
+  postgres_data:
+  pgadmin_data:
+
+networks:
+  kilo-billing-network:
+    driver: bridge
